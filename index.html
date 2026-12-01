@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' fill='%23fff' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Portfolio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap">
+<style>
+  /* Layout: a 70vw dropdown of projects over a 70vw frame that scrolls sideways through the
+     chosen project's images. Previous/next arrows sit in the page margins either side.
+     Single look by design: white ground, thin black line, bold tracked caps. */
+  :root {
+    --bg: #FFFFFF;
+    --ink: #000000;
+    --display: "Helvetica Neue", Helvetica, Inter, Arial, sans-serif;
+    --text: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --huge: clamp(1.375rem, 6.2vw, 5.5rem);
+    --top: clamp(1.25rem, 5vh, 3.5rem);
+    --gap: 1.5rem;
+    --bottom: 2rem;
+    color-scheme: light;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--text);
+    font-size: 1rem;
+    font-weight: 300;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: var(--top) var(--bottom);
+  }
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  /* ---------- dropdown ---------- */
+
+  .dd {
+    position: relative;
+    width: 70vw;
+    margin-inline: auto;
+  }
+
+  .dd-button,
+  .dd-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 var(--huge) / 1.1 var(--display);
+    letter-spacing: 0.1em;
+    text-indent: 0.1em; /* balances the trailing letter-space so the word sits dead centre */
+    text-transform: uppercase;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--bg);
+  }
+
+  .dd-button {
+    width: 100%;
+    padding: 0.42em 0.75em 0.4em;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .dd-button:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .dd-value { min-width: 0; }
+
+  .chev {
+    position: absolute;
+    right: 0.34em;
+    top: 50%;
+    width: 0.3em;
+    height: 0.3em;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-75%) rotate(45deg);
+  }
+  .dd-button[aria-expanded="true"] .chev {
+    transform: translateY(-25%) rotate(225deg);
+  }
+
+  .dd-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    border: 1px solid var(--ink);
+    border-top: 0;
+  }
+  .dd-list:focus { outline: none; }
+  .dd-list:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  .dd-opt {
+    padding: 0.32em 0.75em 0.3em;
+    border-top: 1px solid var(--ink);
+    cursor: pointer;
+  }
+  .dd-opt:first-child { border-top: 0; }
+  .dd-opt.is-active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .dd-opt[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    right: 0.4em;
+    top: 50%;
+    width: 0.2em;
+    height: 0.4em;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-60%) rotate(45deg);
+  }
+
+  /* ---------- gallery ---------- */
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70vw minmax(0, 1fr);
+  }
+
+  /* Always a square, exactly as wide as the dropdown. It does not adapt to window height. */
+  .frame {
+    position: relative;
+    min-width: 0;
+    height: 70vw;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) var(--bg);
+    background: var(--bg);
+    border: 1px solid var(--ink);
+  }
+  .frame:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  /* One image per view: every slide fills the frame, and the image is held to the middle
+     80% so it stays at least 10% of the frame clear on all four sides. */
+  .slide {
+    flex: none;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .slide > img {
+    display: block;
+    flex: none;
+    width: 80%;
+    height: 80%;
+    max-width: none;
+    object-fit: contain;
+  }
+
+  /* Text slides (from .md files): same 10% inset as images, type sized to the frame. */
+  .slide-text { container-type: inline-size; }
+  .prose {
+    flex: none;
+    width: 80%;
+    max-height: 80%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) var(--bg);
+    font: 400 0.9375rem / 1.5 var(--display);
+    font-size: clamp(0.8125rem, 2.1cqw, 1.5rem);
+    letter-spacing: 0.02em;
+    text-align: center;
+    overflow-wrap: break-word;
+  }
+  .prose > * {
+    max-width: 34em;
+    margin: 0 auto;
+  }
+  .prose > * + * { margin-top: 1em; }
+  .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
+    max-width: none;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.1em;
+    padding-left: 0.1em; /* balances the trailing letter-space */
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .prose h1 { font-size: 2.6em; }
+  .prose h2 { font-size: 1.7em; }
+  .prose h3 { font-size: 1.2em; }
+  .prose h4, .prose h5, .prose h6 { font-size: 1em; }
+  .prose strong { font-weight: 700; }
+  .prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .prose ul, .prose ol {
+    padding: 0;
+    list-style-position: inside;
+  }
+  .prose li + li { margin-top: 0.3em; }
+  .prose hr {
+    width: 3em;
+    border: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .prose blockquote { font-style: italic; }
+  .prose code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    letter-spacing: 0;
+  }
+  .prose img { max-width: 100%; height: auto; }
+
+  .frame-empty {
+    margin: auto;
+    padding: 1.5rem;
+    font: 400 0.8125rem / 1.5 var(--text);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .nav {
+    appearance: none;
+    min-width: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .nav::before {
+    content: "";
+    width: clamp(12px, 2vw, 26px);
+    height: clamp(12px, 2vw, 26px);
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+  }
+  .nav-prev::before { transform: translateX(25%) rotate(135deg); }
+  .nav-next::before { transform: translateX(-25%) rotate(-45deg); }
+  .nav[aria-disabled="true"] {
+    opacity: 0.15;
+    cursor: default;
+  }
+  .nav:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: -6px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chev { transition: transform 0.18s ease; }
+    .nav { transition: opacity 0.18s ease; }
+    .dd-list.is-opening { animation: drop 0.16s ease-out; }
+    @keyframes drop {
+      from { opacity: 0; transform: translateY(-8px); }
+    }
+  }
+</style>
+
+</head>
+<body>
+<main class="page">
+  <div class="dd" id="dd">
+    <button type="button" class="dd-button" id="dd-button"
+            aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-list">
+      <span class="dd-value" id="dd-value">&nbsp;</span>
+      <span class="chev" aria-hidden="true"></span>
+    </button>
+    <ul class="dd-list" id="dd-list" role="listbox" tabindex="-1"
+        aria-label="Projects" hidden></ul>
+  </div>
+
+  <div class="stage">
+    <button type="button" class="nav nav-prev" id="nav-prev"
+            aria-label="Previous slide" aria-disabled="true"></button>
+    <div class="frame" id="frame" tabindex="0" role="group" aria-label="Slides"></div>
+    <button type="button" class="nav nav-next" id="nav-next"
+            aria-label="Next slide" aria-disabled="true"></button>
+  </div>
+</main>
+
+<!-- Written by build.js from the folders in /work -->
+<script src="manifest.js"></script>
+<script>
+(function () {
+  var root = document.getElementById("dd");
+  var btn = document.getElementById("dd-button");
+  var valueEl = document.getElementById("dd-value");
+  var list = document.getElementById("dd-list");
+  var frame = document.getElementById("frame");
+  var prevBtn = document.getElementById("nav-prev");
+  var nextBtn = document.getElementById("nav-next");
+
+  var projects = [];
+  var selected = -1;
+  var active = -1;
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- gallery ---------- */
+
+  function show(i, quiet) {
+    if (i < 0 || i >= projects.length) return;
+    selected = i;
+    var p = projects[i];
+    valueEl.textContent = p.name;
+    for (var k = 0; k < list.children.length; k++) {
+      list.children[k].setAttribute("aria-selected", k === i ? "true" : "false");
+    }
+
+    frame.textContent = "";
+    var imageCount = p.items.filter(function (it) { return it.type !== "text"; }).length;
+    var imageNo = 0;
+    p.items.forEach(function (it, n) {
+      var slide = document.createElement("div");
+      if (it.type === "text") {
+        slide.className = "slide slide-text";
+        var prose = document.createElement("div");
+        prose.className = "prose";
+        prose.innerHTML = it.html; // built from your own .md files by build.js
+        var links = prose.querySelectorAll("a[href]");
+        for (var j = 0; j < links.length; j++) {
+          if (/^https?:/i.test(links[j].getAttribute("href"))) {
+            links[j].target = "_blank";
+            links[j].rel = "noopener";
+          }
+        }
+        slide.appendChild(prose);
+      } else {
+        imageNo++;
+        slide.className = "slide";
+        var img = document.createElement("img");
+        img.alt = p.name + ", image " + imageNo + " of " + imageCount;
+        img.decoding = "async";
+        if (n > 1) img.loading = "lazy"; // the first two slides load straight away
+        img.src = it.src;
+        slide.appendChild(img);
+      }
+      frame.appendChild(slide);
+    });
+    frame.setAttribute("aria-label", p.name);
+    frame.scrollLeft = 0;
+    updateNav();
+
+    if (!quiet) {
+      try {
+        if (location.hash.slice(1) !== p.slug) location.hash = p.slug;
+      } catch (err) { /* the address just stays as it is */ }
+    }
+  }
+
+  function showEmpty() {
+    valueEl.textContent = "No projects yet";
+    var p = document.createElement("p");
+    p.className = "frame-empty";
+    p.textContent = "Add a folder of images to the work folder";
+    frame.textContent = "";
+    frame.appendChild(p);
+    updateNav();
+  }
+
+  // Where the strip should land for the next (dir 1) or previous (dir -1) image.
+  function target(dir) {
+    var slides = frame.querySelectorAll(".slide");
+    var x = frame.scrollLeft;
+    var max = frame.scrollWidth - frame.clientWidth;
+    var i;
+    if (dir > 0) {
+      if (x >= max - 1) return null;
+      for (i = 0; i < slides.length; i++) {
+        if (slides[i].offsetLeft > x + 1) return Math.min(slides[i].offsetLeft, max);
+      }
+      return null;
+    }
+    if (x <= 1) return null;
+    for (i = slides.length - 1; i >= 0; i--) {
+      if (slides[i].offsetLeft < x - 1) return slides[i].offsetLeft;
+    }
+    return 0;
+  }
+
+  function go(dir) {
+    var t = target(dir);
+    if (t === null) return;
+    frame.scrollTo({ left: t, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  function updateNav() {
+    prevBtn.setAttribute("aria-disabled", target(-1) === null ? "true" : "false");
+    nextBtn.setAttribute("aria-disabled", target(1) === null ? "true" : "false");
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; updateNav(); });
+  }
+
+  prevBtn.addEventListener("click", function () { go(-1); });
+  nextBtn.addEventListener("click", function () { go(1); });
+  frame.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  frame.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+    else if (e.key === "Home") { e.preventDefault(); frame.scrollTo({ left: 0 }); }
+    else if (e.key === "End") { e.preventDefault(); frame.scrollTo({ left: frame.scrollWidth }); }
+  });
+
+  /* ---------- dropdown ---------- */
+
+  function isOpen() { return !list.hidden; }
+
+  function renderList() {
+    list.textContent = "";
+    projects.forEach(function (p, i) {
+      var li = document.createElement("li");
+      li.id = "dd-opt-" + i;
+      li.className = "dd-opt";
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.dataset.index = i;
+      li.textContent = p.name;
+      list.appendChild(li);
+    });
+    active = -1;
+    list.removeAttribute("aria-activedescendant");
+  }
+
+  function setActive(i, scroll) {
+    var prev = list.children[active];
+    if (prev) prev.classList.remove("is-active");
+    active = i;
+    var el = list.children[i];
+    if (!el) { list.removeAttribute("aria-activedescendant"); return; }
+    el.classList.add("is-active");
+    list.setAttribute("aria-activedescendant", el.id);
+    if (scroll) el.scrollIntoView({ block: "nearest" });
+  }
+
+  function open() {
+    if (!projects.length) return;
+    list.hidden = false;
+    list.classList.add("is-opening");
+    btn.setAttribute("aria-expanded", "true");
+    setActive(selected >= 0 ? selected : 0, false);
+    list.focus({ preventScroll: true });
+  }
+
+  function close(returnFocus) {
+    list.hidden = true;
+    list.classList.remove("is-opening");
+    btn.setAttribute("aria-expanded", "false");
+    setActive(-1, false);
+    if (returnFocus) btn.focus();
+  }
+
+  function choose(i) {
+    if (i < 0 || i >= projects.length) return;
+    show(i, false);
+    close(true);
+  }
+
+  btn.addEventListener("click", function () {
+    if (isOpen()) close(false); else open();
+  });
+  btn.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen()) open();
+    }
+  });
+
+  list.addEventListener("click", function (e) {
+    var opt = e.target.closest(".dd-opt");
+    if (opt) choose(Number(opt.dataset.index));
+  });
+  list.addEventListener("pointermove", function (e) {
+    var opt = e.target.closest(".dd-opt");
+    if (opt && Number(opt.dataset.index) !== active) {
+      setActive(Number(opt.dataset.index), false);
+    }
+  });
+  list.addEventListener("keydown", function (e) {
+    var last = projects.length - 1;
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault(); setActive(Math.min(active + 1, last), true); break;
+      case "ArrowUp":
+        e.preventDefault(); setActive(Math.max(active - 1, 0), true); break;
+      case "Home":
+        e.preventDefault(); setActive(0, true); break;
+      case "End":
+        e.preventDefault(); setActive(last, true); break;
+      case "Enter":
+      case " ":
+        e.preventDefault(); choose(active); break;
+      case "Escape":
+        e.preventDefault(); close(true); break;
+      case "Tab":
+        close(false); break;
+      default:
+        if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          var ch = e.key.toLowerCase();
+          for (var n = 1; n <= projects.length; n++) {
+            var k = (active + n) % projects.length;
+            if (projects[k].name.toLowerCase().charAt(0) === ch) { setActive(k, true); break; }
+          }
+        }
+    }
+  });
+
+  document.addEventListener("pointerdown", function (e) {
+    if (isOpen() && !root.contains(e.target)) close(false);
+  });
+
+  /* ---------- start ---------- */
+
+  function indexFromHash() {
+    var slug = "";
+    try { slug = decodeURIComponent(location.hash.slice(1)); } catch (err) { slug = ""; }
+    if (!slug) return -1;
+    for (var i = 0; i < projects.length; i++) {
+      if (projects[i].slug === slug) return i;
+    }
+    return -1;
+  }
+
+  function start(data) {
+    projects = (Array.isArray(data) ? data : []).filter(function (p) {
+      return p && p.name && Array.isArray(p.items) && p.items.length;
+    });
+    renderList();
+    if (!projects.length) { showEmpty(); return; }
+    var i = indexFromHash();
+    show(i >= 0 ? i : 0, true);
+  }
+
+  window.addEventListener("hashchange", function () {
+    var i = indexFromHash();
+    if (i >= 0 && i !== selected) show(i, true);
+  });
+
+  if (Array.isArray(window.PORTFOLIO)) {
+    start(window.PORTFOLIO);
+  } else {
+    fetch("manifest.json")
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(start)
+      .catch(function () { start([]); });
+  }
+})();
+</script>
+</body>
+</html>
